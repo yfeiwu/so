@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#34342f">
+  <title>間 · 搜索</title>
+  <style>
+    :root {
+      --paper: #eeeae2;
+      --paper-light: #f7f4ee;
+      --ink: #34352f;
+      --muted: #8b887e;
+      --line: #d6d0c5;
+      --clay: #956e5a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #11120f28 0%, #15151135 38%, #11120f48 100%),
+        url("./zen-garden.png") center / cover no-repeat fixed,
+        #34342f;
+      font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .22;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    main {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+
+    .search-area {
+      width: min(calc(100% - 28px), 640px);
+      margin: 0 auto;
+      transform: translateY(-3vh);
+      animation: arrive .8s ease both;
+    }
+
+    @keyframes arrive {
+      from { opacity: 0; translate: 0 8px; }
+      to { opacity: 1; translate: 0 0; }
+    }
+
+    .mark {
+      margin: 0 0 28px;
+      text-align: center;
+      font-size: 29px;
+      font-weight: 400;
+      letter-spacing: .34em;
+      text-indent: .34em;
+      color: #fff;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .18);
+      transform: translateY(-8px);
+      user-select: none;
+    }
+
+    .mark::after {
+      content: "";
+      display: block;
+      width: 22px;
+      height: 1px;
+      margin: 16px auto 0;
+      background: rgba(255, 255, 255, .88);
+      opacity: .85;
+    }
+
+    .search-form {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 92%;
+      margin: 0 auto;
+      min-height: 72px;
+      padding: 8px 10px 8px 22px;
+      background: rgba(248, 246, 240, .72);
+      border: 1px solid rgba(132, 124, 111, .25);
+      border-radius: 22px 20px 23px 19px;
+      box-shadow: 0 16px 45px rgba(71, 61, 48, .055), inset 0 1px rgba(255,255,255,.65);
+      backdrop-filter: blur(12px);
+      transition:
+        width .48s cubic-bezier(.22, .61, .36, 1),
+        border-color .25s ease,
+        box-shadow .25s ease,
+        background .25s ease;
+    }
+
+    .search-form:focus-within {
+      background: rgba(250, 248, 243, .92);
+      border-color: rgba(149, 110, 90, .52);
+      box-shadow: 0 18px 50px rgba(71, 61, 48, .08), 0 0 0 3px rgba(149, 110, 90, .06);
+    }
+
+    /* 聚焦时轻微变长；仅在用户真实交互后启用，避免 autofocus 让首屏直接呈展开态 */
+    .interactive .search-form:focus-within { width: 100%; }
+
+    .engine-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+    }
+
+    .engine-wrap::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      width: 1px;
+      height: 23px;
+      background: var(--line);
+    }
+
+    select {
+      width: 103px;
+      height: 46px;
+      padding: 0 28px 0 2px;
+      border: 0;
+      outline: 0;
+      color: #65655d;
+      background: transparent;
+      font: 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b887e' stroke-width='1.7'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 13px center;
+    }
+
+    select:focus-visible { color: var(--clay); }
+
+    input {
+      min-width: 0;
+      flex: 1;
+      height: 50px;
+      padding: 0 16px 0 22px;
+      border: 0;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+      font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: .02em;
+    }
+
+    input::placeholder { color: #a3a097; }
+    input::-webkit-search-cancel-button { cursor: pointer; }
+
+    .search-button {
+      flex: 0 0 auto;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50% 48% 52% 46%;
+      color: #f7f3eb;
+      background: #4b4c44;
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease;
+    }
+
+    .search-button:hover { background: var(--clay); transform: rotate(-4deg); }
+    .search-button:active { transform: scale(.94); }
+    .search-button:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+    .search-button svg { width: 20px; height: 20px; }
+
+    .hint {
+      margin: 16px 0 0;
+      text-align: center;
+      color: #fff;
+      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: .12em;
+      text-shadow: 0 1px 7px rgba(0, 0, 0, .28);
+      opacity: .92;
+    }
+
+    kbd {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    @media (max-width: 560px) {
+      body { background-attachment: scroll; }
+      main { padding: 28px 18px; }
+      .search-area { transform: translateY(-5vh); }
+      .mark { margin-bottom: 24px; }
+      .search-form { width: 90%; min-height: 64px; padding: 6px 7px 6px 15px; border-radius: 19px 17px 20px 16px; }
+      select { width: 88px; font-size: 13px; background-position: right 10px center; }
+      input { height: 46px; padding: 0 10px 0 15px; font-size: 15px; }
+      .search-button { width: 44px; height: 44px; }
+      .hint { margin-top: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="search-area" aria-label="搜索">
+      <h1 class="mark">間</h1>
+      <form class="search-form" id="searchForm" role="search">
+        <div class="engine-wrap">
+          <select id="engine" aria-label="选择搜索引擎或大模型">
+            <optgroup label="搜索引擎">
+              <option value="baidu">Baidu</option>
+              <option value="bing">Bing</option>
+              <option value="google">Google</option>
+            </optgroup>
+            <optgroup label="大模型">
+              <option value="chatgpt">ChatGPT</option>
+              <option value="claude">Claude</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="perplexity">Perplexity</option>
+            </optgroup>
+          </select>
+        </div>
+        <input id="query" type="search" placeholder="搜索，或输入网址" autocomplete="off" autofocus aria-label="搜索内容">
+        <button class="search-button" type="submit" aria-label="搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.4"></circle>
+            <path d="m16 16 4.2 4.2"></path>
+          </svg>
+        </button>
+      </form>
+      <p class="hint"><kbd>Ctrl / ⌘ K</kbd> 聚焦搜索</p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('searchForm');
+    const input = document.getElementById('query');
+    const engine = document.getElementById('engine');
+    const hint = document.querySelector('.hint');
+    const searchButton = document.querySelector('.search-button');
+    const defaultHint = hint.innerHTML;
+    let hintTimer;
+
+    const destinations = {
+      baidu: { name: 'Baidu', type: 'search', url: 'https://www.baidu.com/s?wd=' },
+      bing: { name: 'Bing', type: 'search', url: 'https://www.bing.com/search?q=' },
+      google: { name: 'Google', type: 'search', url: 'https://www.google.com/search?q=' },
+      chatgpt: { name: 'ChatGPT', type: 'ai', url: 'https://chatgpt.com/?q=' },
+      claude: { name: 'Claude', type: 'ai', url: 'https://claude.ai/new?q=' },
+      deepseek: { name: 'DeepSeek', type: 'ai', url: 'https://chat.deepseek.com/?q=' },
+      perplexity: { name: 'Perplexity', type: 'ai', url: 'https://www.perplexity.ai/search?q=' }
+    };
+
+    const savedEngine = localStorage.getItem('wabi-search-engine');
+    if (savedEngine && destinations[savedEngine]) engine.value = savedEngine;
+
+    function updateInputPrompt() {
+      const destination = destinations[engine.value];
+      const isAi = destination.type === 'ai';
+      input.placeholder = isAi ? `向 ${destination.name} 提问` : '搜索，或输入网址';
+      input.setAttribute('aria-label', isAi ? '提问内容' : '搜索内容');
+      searchButton.setAttribute('aria-label', isAi ? `前往 ${destination.name} 提问` : '搜索');
+    }
+
+    async function copyQuestion(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        textarea.remove();
+        return copied;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    engine.addEventListener('change', () => {
+      localStorage.setItem('wabi-search-engine', engine.value);
+      updateInputPrompt();
+      input.focus();
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = input.value.trim();
+      if (!query) {
+        input.focus();
+        return;
+      }
+
+      const destination = destinations[engine.value];
+
+      if (destination.type === 'ai') {
+        copyQuestion(query);
+        const target = destination.url + encodeURIComponent(query);
+        const opened = window.open(target, '_blank');
+        if (opened) {
+          opened.opener = null;
+        } else {
+          window.location.href = target;
+        }
+
+        clearTimeout(hintTimer);
+        hint.textContent = `已前往 ${destination.name}，若问题未自动填入，请直接粘贴`;
+        hintTimer = setTimeout(() => { hint.innerHTML = defaultHint; }, 7000);
+        return;
+      }
+
+      const isUrl = /^(https?:\/\/)/i.test(query) ||
+        (/^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(query) && !/\s/.test(query));
+
+      if (isUrl) {
+        window.location.href = /^(https?:\/\/)/i.test(query) ? query : 'https://' + query;
+      } else {
+        window.location.href = destination.url + encodeURIComponent(query);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
+    });
+
+    // 用户首次真实交互（点击 / 按键 / 触摸）后才启用"聚焦变长"，页面加载时的 autofocus 不计入
+    ['pointerdown', 'keydown', 'touchstart'].forEach((type) => {
+      window.addEventListener(type, () => document.body.classList.add('interactive'), { once: true, passive: true });
+    });
+
+    updateInputPrompt();
+  </script>
+</body>
+</html>
